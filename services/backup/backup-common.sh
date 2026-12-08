@@ -32,6 +32,8 @@ configure_remote() {
 		export RCLONE_CONFIG_BACKUP_ACCESS_KEY_ID="$BACKUP_S3_ACCESS_KEY_ID"
 		export RCLONE_CONFIG_BACKUP_SECRET_ACCESS_KEY="$BACKUP_S3_SECRET_ACCESS_KEY"
 		export RCLONE_CONFIG_BACKUP_REGION="${BACKUP_S3_REGION:-auto}"
+		# Virtual-host style suits Railway Buckets, AWS S3 and R2; set true for MinIO-like servers.
+		export RCLONE_CONFIG_BACKUP_FORCE_PATH_STYLE="${BACKUP_S3_FORCE_PATH_STYLE:-false}"
 		# Scoped credentials usually cannot create or list buckets.
 		export RCLONE_CONFIG_BACKUP_NO_CHECK_BUCKET=true
 	fi
