@@ -1,0 +1,33 @@
+# HTTPS email mode (deployments without outbound SMTP), for local testing: make up-http-email
+#
+#   ZITADEL --signed webhook--> gateway /notify/email --> notify --> "Resend API" --> Mailpit
+#
+# The Resend API is replaced by tests/fixtures/resend-to-mailpit.py so no account is needed.
+# Activate the HTTP provider with scripts/configure-email.sh http and put the printed key in
+# NOTIFY_SIGNING_KEY (make up-http-email does both).
+services:
+  notify:
+    build: services/notify
+    restart: unless-stopped
+    environment:
+      ZITADEL_SIGNING_KEY: ${NOTIFY_SIGNING_KEY:-}
+      RESEND_API_KEY: ${NOTIFY_SIGNING_KEY:+re_local_mock}
+      EMAIL_FROM: ${NOTIFY_SIGNING_KEY:+IDP (dev) <idp@idp.dev.local>}
+      RESEND_API_URL: http://resend-mock:8080
+
+  resend-mock:
+    image: python:3.13-alpine@sha256:758d04216452bb905dc25d2c34792b88c111eb4306b754a4cabb655293fca8a5
+    restart: unless-stopped
+    command: ["python", "/app/resend-to-mailpit.py"]
+    volumes:
+      - ./tests/fixtures/resend-to-mailpit.py:/app/resend-to-mailpit.py:ro,Z
+
+  gateway:
+    environment:
+      NOTIFY_UPSTREAM: notify:8080
+
+  zitadel:
+    environment:
+      # Dev only: locally ZITADEL reaches the gateway on Docker's 172.16.0.0/12 network. On Railway
+      # it calls the public URL and keeps ZITADEL's default deny-list.
+      ZITADEL_HTTPCLIENT_DENYLIST: localhost,0.0.0.0/8,10.0.0.0/8,100.64.0.0/10,127.0.0.0/8,169.254.0.0/16,192.168.0.0/16,198.18.0.0/15,::/128,::1/128,fc00::/7,fe80::/10

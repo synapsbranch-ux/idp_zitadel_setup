@@ -1,0 +1,123 @@
+# Single public entry point. TLS ends at Railway's edge; Caddy never manages certificates.
+#
+#   /healthz        -> login /ui/v2/login/ready (200 only if the login AND the ZITADEL API are ready)
+#   /debug/*        -> 404 (ZITADEL internals stay private)
+#   POST /notify/email -> notify worker (HTTPS email, only when SMTP is not available)
+#   /ui/v2/login*   -> login (HTTP/1.1)
+#   /               -> redirect to the login (/ui/v2/login)
+#   everything else -> zitadel over h2c (OIDC, SAML, REST, gRPC, gRPC-Web, Connect, Console)
+#
+# Routing never depends on the Host header, so custom domains need no change here.
+#
+# Environment (substituted when Caddy starts):
+#   PORT             listening port (Railway injects it; default 8080)
+#   ZITADEL_UPSTREAM host:port of the zitadel service, e.g. zitadel.railway.internal:8080
+#   LOGIN_UPSTREAM   host:port of the login service,   e.g. login.railway.internal:3000
+#   NOTIFY_UPSTREAM  host:port of the notify worker (default notify.railway.internal:8080)
+#   TRUSTED_PROXIES  CIDRs allowed to set X-Forwarded-* / X-Real-IP (Railway's edge: 100.64.0.0/10)
+{
+	admin off
+	auto_https off
+	persist_config off
+
+	servers {
+		# Railway's edge connects from 100.64.0.0/10 and overwrites X-Forwarded-For/-Host/-Proto
+		# and X-Real-IP (verified on Railway). Headers from anyone else are not trusted.
+		trusted_proxies static {$TRUSTED_PROXIES:100.64.0.0/10}
+		trusted_proxies_strict
+		client_ip_headers X-Real-IP
+		timeouts {
+			read_header 10s
+			idle 2m
+		}
+	}
+}
+
+:{$PORT:8080} {
+	log {
+		output stdout
+		format filter {
+			wrap json
+			fields {
+				# Never log one-time codes, tokens or request IDs carried in query strings.
+				request>uri query {
+					replace code REDACTED
+					replace token REDACTED
+					replace id_token_hint REDACTED
+					replace login_hint REDACTED
+					replace authRequest REDACTED
+					replace samlRequest REDACTED
+					replace requestId REDACTED
+					replace userId REDACTED
+				}
+			}
+		}
+	}
+
+	# Railway's edge passes these client-supplied headers through untouched (verified).
+	# ZITADEL resolves the instance and the public host from some of them, so a client
+	# must never set them (account takeover class of GHSA-8cr2-7rvm-hxq5 / GHSA-mchc-246r-6m76).
+	request_header -Forwarded
+	request_header -X-Zitadel-Instance-Host
+	request_header -X-Zitadel-Public-Host
+	request_header -X-Forwarded-Port
+	request_header -X-Forwarded-Prefix
+	request_header -X-Original-Url
+	request_header -X-Rewrite-Url
+
+	request_body {
+		max_size 10MB
+	}
+
+	header {
+		?Strict-Transport-Security "max-age=31536000"
+		?X-Content-Type-Options nosniff
+		?Referrer-Policy strict-origin-when-cross-origin
+		-Server
+		-X-Powered-By
+	}
+
+	encode zstd gzip
+
+	handle /healthz {
+		rewrite * /ui/v2/login/ready
+		reverse_proxy {$LOGIN_UPSTREAM} {
+			lb_try_duration 2s
+		}
+	}
+
+	handle /debug/* {
+		respond 404
+	}
+
+	# HTTPS email (deployments without outbound SMTP): ZITADEL's HTTP email provider calls this
+	# public URL, so ZITADEL's outbound deny-list of private networks stays intact. The worker
+	# rejects anything without a valid ZITADEL-Signature. Returns 502 when no worker is deployed.
+	@notify {
+		path /notify/email
+		method POST
+	}
+	handle @notify {
+		reverse_proxy {$NOTIFY_UPSTREAM:notify.railway.internal:8080}
+	}
+	handle /notify/* {
+		respond 404
+	}
+
+	@login path /ui/v2/login /ui/v2/login/*
+	handle @login {
+		reverse_proxy {$LOGIN_UPSTREAM} {
+			lb_try_duration 5s
+		}
+	}
+
+	handle / {
+		redir * /ui/v2/login 302
+	}
+
+	handle {
+		reverse_proxy h2c://{$ZITADEL_UPSTREAM} {
+			lb_try_duration 5s
+		}
+	}
+}

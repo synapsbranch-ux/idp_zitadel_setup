@@ -1,0 +1,13 @@
+{
+  "name": "idp-zitadel-tests",
+  "private": true,
+  "type": "module",
+  "description": "Integration (node:test) and browser (Playwright) tests for a running deployment",
+  "scripts": {
+    "integration": "node --test --test-concurrency=1 'integration/*.test.mjs'",
+    "e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2"
+  }
+}

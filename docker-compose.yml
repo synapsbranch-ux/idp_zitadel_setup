@@ -1,0 +1,118 @@
+# Local development stack: the same images and gateway as Railway, plus Mailpit.
+# Differences with Railway (see docs/DEPLOYMENT.md#local-vs-railway):
+#   - plain HTTP on http://localhost:${IDP_PORT} (no edge, no TLS), Postgres without SSL
+#   - a dev-only "idp-tests" system user (IAM_OWNER) used by the automated tests
+#   - email goes to Mailpit (http://localhost:${MAILPIT_PORT})
+#
+#   make init   # creates .env with fresh random secrets (scripts/generate-secrets.sh)
+#   make up     # docker compose up --wait
+name: idp-zitadel
+
+x-db-password: &zitadel-db-password ${ZITADEL_DB_PASSWORD:?run make init}
+
+services:
+  postgres:
+    image: postgres:18.7-alpine3.25@sha256:28d7b78a525431923d3d0131e6c35b0daea76c6f05d764fecfadc72f6203e607
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?run make init}
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    stop_grace_period: 30s
+
+  zitadel:
+    build: services/zitadel
+    restart: unless-stopped
+    command: ["start-from-init", "--masterkeyFromEnv", "--tlsMode", "disabled"]
+    environment:
+      ZITADEL_MASTERKEY: ${ZITADEL_MASTERKEY:?run make init}
+      ZITADEL_EXTERNALDOMAIN: ${IDP_DOMAIN:-localhost}
+      ZITADEL_EXTERNALPORT: ${IDP_PORT:-8088}
+      ZITADEL_EXTERNALSECURE: "false"
+      ZITADEL_DATABASE_POSTGRES_HOST: postgres
+      ZITADEL_DATABASE_POSTGRES_USER_PASSWORD: *zitadel-db-password
+      ZITADEL_DATABASE_POSTGRES_USER_SSL_MODE: disable
+      ZITADEL_DATABASE_POSTGRES_ADMIN_USERNAME: postgres
+      ZITADEL_DATABASE_POSTGRES_ADMIN_PASSWORD: ${POSTGRES_ADMIN_PASSWORD}
+      ZITADEL_DATABASE_POSTGRES_ADMIN_SSL_MODE: disable
+      ZITADEL_FIRSTINSTANCE_ORG_HUMAN_USERNAME: ${IDP_ADMIN_EMAIL:?run make init}
+      ZITADEL_FIRSTINSTANCE_ORG_HUMAN_EMAIL_ADDRESS: ${IDP_ADMIN_EMAIL}
+      ZITADEL_FIRSTINSTANCE_ORG_HUMAN_PASSWORD: ${IDP_ADMIN_PASSWORD:?run make init}
+      ZITADEL_SYSTEMAPIUSERS: >-
+        {"login-client":{"KeyData":"${LOGIN_CLIENT_PUBLIC_KEY:?run make init}","Memberships":[{"MemberType":"System","Roles":["IAM_LOGIN_CLIENT"]}]},
+        "idp-tests":{"KeyData":"${TEST_ADMIN_PUBLIC_KEY:?run make init}","Memberships":[{"MemberType":"System","Roles":["IAM_OWNER"]}]}}
+      ZITADEL_DEFAULTINSTANCE_SMTPCONFIGURATION_SMTP_HOST: mailpit:1025
+      ZITADEL_DEFAULTINSTANCE_SMTPCONFIGURATION_TLS: "false"
+      ZITADEL_DEFAULTINSTANCE_SMTPCONFIGURATION_FROM: idp@idp.dev.local
+      ZITADEL_DEFAULTINSTANCE_SMTPCONFIGURATION_FROMNAME: IDP (dev)
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "/app/zitadel", "ready"]
+      interval: 5s
+      timeout: 10s
+      retries: 60
+      start_period: 30s
+
+  login:
+    build: services/login
+    restart: unless-stopped
+    environment:
+      ZITADEL_API_URL: http://zitadel:8080
+      CUSTOM_REQUEST_HEADERS: Host:${IDP_DOMAIN:-localhost}:${IDP_PORT:-8088},X-Forwarded-Proto:http
+      AUDIENCE: http://${IDP_DOMAIN:-localhost}:${IDP_PORT:-8088}
+      SYSTEM_USER_PRIVATE_KEY: ${SYSTEM_USER_PRIVATE_KEY:?run make init}
+      ZITADEL_SESSION_COOKIE_SECRET: ${LOGIN_SESSION_COOKIE_SECRET:?run make init}
+    # No hard dependency on zitadel: /ready stays 503 until the API answers.
+
+  gateway:
+    build: services/gateway
+    restart: unless-stopped
+    environment:
+      ZITADEL_UPSTREAM: zitadel:8080
+      LOGIN_UPSTREAM: login:3000
+    ports:
+      - 127.0.0.1:${IDP_PORT:-8088}:8080
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 5s
+      timeout: 5s
+      retries: 120
+
+  mailpit:
+    image: axllent/mailpit:v1.34.1@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d
+    restart: unless-stopped
+    ports:
+      - 127.0.0.1:${MAILPIT_PORT:-8026}:8025
+
+  # docker compose --profile backup run --rm backup            (make backup)
+  # docker compose --profile backup run --rm backup restore.sh  (make restore)
+  backup:
+    build: services/backup
+    profiles: [backup]
+    user: "${LOCAL_UID:-1000}"
+    environment:
+      PGHOST: postgres
+      PGUSER: zitadel
+      PGPASSWORD: *zitadel-db-password
+      PGSSLMODE: disable
+      BACKUP_AGE_RECIPIENT: ${BACKUP_AGE_RECIPIENT:?run make init}
+      BACKUP_AGE_IDENTITY_FILE: /run/backup-age-identity.txt
+      RCLONE_CONFIG_BACKUP_TYPE: local
+      BACKUP_S3_BUCKET: /backups
+      RESTORE_CONFIRM: ${RESTORE_CONFIRM:-}
+    volumes:
+      - ./.local/backups:/backups:Z
+      - ./.local/backup-age-identity.txt:/run/backup-age-identity.txt:ro,Z
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  pgdata:
