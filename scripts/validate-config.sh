@@ -12,7 +12,7 @@ for extra in "" docker-compose.cache.yml docker-compose.http-email.yml; do
 done
 
 info "Caddyfile (fmt + validate)"
-docker run --rm -v "$PWD/services/gateway/Caddyfile:/c/Caddyfile:ro,Z" -e ZITADEL_UPSTREAM=z:8080 -e LOGIN_UPSTREAM=l:3000 \
+docker run --rm -v "$PWD/services/gateway/Caddyfile:/c/Caddyfile:ro,Z" -e ZITADEL_UPSTREAM=z:8080 -e LOGIN_UPSTREAM=l:8080 \
 	caddy:2.11.9-alpine sh -c 'caddy fmt /c/Caddyfile >/dev/null && caddy fmt --diff /c/Caddyfile >/dev/null && caddy validate --config /c/Caddyfile --adapter caddyfile 2>&1 | tail -1'
 
 info "Dockerfiles (hadolint)"

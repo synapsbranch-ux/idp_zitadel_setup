@@ -12,7 +12,7 @@
 # Environment (substituted when Caddy starts):
 #   PORT             listening port (Railway injects it; default 8080)
 #   ZITADEL_UPSTREAM host:port of the zitadel service, e.g. zitadel.railway.internal:8080
-#   LOGIN_UPSTREAM   host:port of the login service,   e.g. login.railway.internal:3000
+#   LOGIN_UPSTREAM   host:port of the login service,   e.g. login.railway.internal:8080
 #   NOTIFY_UPSTREAM  host:port of the notify worker (default notify.railway.internal:8080)
 #   TRUSTED_PROXIES  CIDRs allowed to set X-Forwarded-* / X-Real-IP (Railway's edge: 100.64.0.0/10)
 {
