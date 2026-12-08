@@ -51,8 +51,10 @@ test-e2e: ## Browser tests (Playwright in Docker)
 		-e IDP_URL=http://localhost:$$IDP_PORT -e MAILPIT_URL=http://localhost:$$MAILPIT_PORT -e TEST_ADMIN_PRIVATE_KEY \
 		$(PLAYWRIGHT) sh -c 'npm ci --no-audit --no-fund >/dev/null && npx playwright test'
 
-test-recovery: ## Backup, wipe and restore the local database, then check data survived
-	tests/recovery/backup-restore.sh
+test-recovery: ## Restore drill: newest local backup -> throwaway Postgres + ZITADEL -> checks
+	@$(ENV_LOAD) && RCLONE_CONFIG_BACKUP_TYPE=local BACKUP_S3_BUCKET=$$PWD/.local/backups \
+		BACKUP_AGE_IDENTITY_FILE=.local/backup-age-identity.txt ZITADEL_EXTERNALDOMAIN=$$IDP_DOMAIN \
+		ZITADEL_EXTERNALPORT=$$IDP_PORT ZITADEL_EXTERNALSECURE=false tests/recovery/restore-drill.sh
 
 load: ## k6 load test of the token endpoint (Docker). VUS=10 DURATION=30s
 	tests/load/run.sh
