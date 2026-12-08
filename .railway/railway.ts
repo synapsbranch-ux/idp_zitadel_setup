@@ -14,7 +14,7 @@ export default defineRailway(() => {
   const redisVolume = volume("redis-volume", { alerts: { usage: { "100": {}, "80": {}, "95": {} } }, allowOnlineResize: true, region: "us-west2", sizeMB: 5000 });
   const backups = bucket("backups", { region: "iad" });
   const zitadel = service("zitadel", {
-    source: github("synapsbranch-ux/idp_zitadel_setup", { branch: "feat/railway-template", checkSuites: false, rootDirectory: "/services/zitadel" }),
+    source: github("synapsbranch-ux/idp_zitadel_setup", { branch: "main", checkSuites: false, rootDirectory: "/services/zitadel" }),
     build: { buildEnvironment: "V3", builder: "RAILPACK", watchPatterns: ["/services/zitadel/**"] },
     healthcheck: "/debug/ready",
     healthcheckTimeout: 900,
@@ -22,7 +22,7 @@ export default defineRailway(() => {
     deploy: { limitOverride: { containers: { cpu: 2, memoryBytes: 2000000000 } } },
   });
   const gateway = service("gateway", {
-    source: github("synapsbranch-ux/idp_zitadel_setup", { branch: "feat/railway-template", checkSuites: false, rootDirectory: "/services/gateway" }),
+    source: github("synapsbranch-ux/idp_zitadel_setup", { branch: "main", checkSuites: false, rootDirectory: "/services/gateway" }),
     build: { buildEnvironment: "V3", builder: "RAILPACK", watchPatterns: ["/services/gateway/**"] },
     healthcheck: "/healthz",
     healthcheckTimeout: 900,
@@ -30,7 +30,7 @@ export default defineRailway(() => {
     deploy: { limitOverride: { containers: { cpu: 1, memoryBytes: 500000000 } } },
   });
   const notify = service("notify", {
-    source: github("synapsbranch-ux/idp_zitadel_setup", { branch: "feat/railway-template", checkSuites: false, rootDirectory: "/services/notify" }),
+    source: github("synapsbranch-ux/idp_zitadel_setup", { branch: "main", checkSuites: false, rootDirectory: "/services/notify" }),
     build: { buildEnvironment: "V3", builder: "RAILPACK", watchPatterns: ["/services/notify/**"] },
     healthcheck: "/healthz",
     healthcheckTimeout: 120,
@@ -38,7 +38,7 @@ export default defineRailway(() => {
     deploy: { limitOverride: { containers: { cpu: 0.5, memoryBytes: 250000000 } } },
   });
   const login = service("login", {
-    source: github("synapsbranch-ux/idp_zitadel_setup", { branch: "feat/railway-template", checkSuites: false, rootDirectory: "/services/login" }),
+    source: github("synapsbranch-ux/idp_zitadel_setup", { branch: "main", checkSuites: false, rootDirectory: "/services/login" }),
     build: { buildEnvironment: "V3", builder: "RAILPACK", watchPatterns: ["/services/login/**"] },
     healthcheck: "/ui/v2/login/ready",
     healthcheckTimeout: 900,
@@ -46,7 +46,7 @@ export default defineRailway(() => {
     deploy: { limitOverride: { containers: { cpu: 1, memoryBytes: 1000000000 } } },
   });
   const backup = service("backup", {
-    source: github("synapsbranch-ux/idp_zitadel_setup", { branch: "feat/railway-template", checkSuites: false, rootDirectory: "/services/backup" }),
+    source: github("synapsbranch-ux/idp_zitadel_setup", { branch: "main", checkSuites: false, rootDirectory: "/services/backup" }),
     build: { buildEnvironment: "V3", builder: "RAILPACK", watchPatterns: ["/services/backup/**"] },
     replicas: { "us-west2": 1 },
     deploy: { cronSchedule: "0 */6 * * *", limitOverride: { containers: { cpu: 1, memoryBytes: 1000000000 } }, restartPolicyType: "NEVER" },
