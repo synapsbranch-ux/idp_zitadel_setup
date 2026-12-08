@@ -50,6 +50,11 @@ services:
       ZITADEL_DEFAULTINSTANCE_SMTPCONFIGURATION_TLS: "false"
       ZITADEL_DEFAULTINSTANCE_SMTPCONFIGURATION_FROM: idp@idp.dev.local
       ZITADEL_DEFAULTINSTANCE_SMTPCONFIGURATION_FROMNAME: IDP (dev)
+      # No Redis in the base stack (make up-cache adds it).
+      ZITADEL_CACHES_CONNECTORS_REDIS_ENABLED: "false"
+      ZITADEL_CACHES_INSTANCE_CONNECTOR: ""
+      ZITADEL_CACHES_MILESTONES_CONNECTOR: ""
+      ZITADEL_CACHES_ORGANIZATION_CONNECTOR: ""
     depends_on:
       postgres:
         condition: service_healthy

@@ -32,13 +32,18 @@ ENV ZITADEL_PORT=8080 \
     ZITADEL_DEFAULTINSTANCE_DOMAINPOLICY_VALIDATEORGDOMAINS=true \
     ZITADEL_DEFAULTINSTANCE_OIDCSETTINGS_ACCESSTOKENLIFETIME=1h \
     ZITADEL_DEFAULTINSTANCE_OIDCSETTINGS_IDTOKENLIFETIME=1h \
+    ZITADEL_CACHES_CONNECTORS_REDIS_ENABLED=true \
+    ZITADEL_CACHES_INSTANCE_CONNECTOR=redis \
+    ZITADEL_CACHES_MILESTONES_CONNECTOR=redis \
+    ZITADEL_CACHES_ORGANIZATION_CONNECTOR=redis \
     ZITADEL_CACHES_CONNECTORS_REDIS_CIRCUITBREAKER_MAXFAILURERATIO=0 \
     ZITADEL_CACHES_CONNECTORS_REDIS_CIRCUITBREAKER_MAXRETRYREQUESTS=5 \
     ZITADEL_CACHES_CONNECTORS_REDIS_CIRCUITBREAKER_TIMEOUT=15s
 
-# Redis cache (used only when ZITADEL_CACHES_CONNECTORS_REDIS_ENABLED=true): with the default
-# 10% failure-ratio rule, a single rejected handshake at startup opens the circuit breaker and
-# the cache stays unused. Only "5 consecutive failures" trips it here; Postgres stays the source.
+# Redis cache (Railway Redis, URL in ZITADEL_CACHES_CONNECTORS_REDIS_URL). Without Redis, set
+# ZITADEL_CACHES_CONNECTORS_REDIS_ENABLED=false. With the default 10% failure-ratio rule a single
+# rejected handshake at startup opens the circuit breaker and the cache stays unused; only
+# "5 consecutive failures" trips it here. Postgres stays the source of truth either way.
 
 # init and setup are idempotent: on every start they only apply what is missing.
 # TLS ends at Railway's edge; ZITADEL speaks h2c behind the gateway.
