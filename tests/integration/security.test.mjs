@@ -114,6 +114,7 @@ describe("security", () => {
     const res = await http("GET", "/ui/console/", { raw: true });
     assert.equal(res.headers.get("x-content-type-options"), "nosniff");
     assert.ok(res.headers.get("content-security-policy"));
-    assert.ok(!res.headers.get("server"), "no Server header");
+    // Railway's edge adds its own Server header; the backend (Caddy, ZITADEL) must not be disclosed.
+    assert.ok(!/caddy|zitadel/i.test(res.headers.get("server") || ""), "backend not disclosed in Server header");
   });
 });
