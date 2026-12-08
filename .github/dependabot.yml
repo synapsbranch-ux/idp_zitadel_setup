@@ -1,0 +1,21 @@
+version: 2
+updates:
+  # ZITADEL and Login V2 must always run the same tag: one PR bumps both.
+  - package-ecosystem: docker
+    directories: ["/services/zitadel", "/services/login"]
+    schedule: { interval: weekly }
+    groups:
+      zitadel:
+        patterns: ["ghcr.io/zitadel/*"]
+  - package-ecosystem: docker
+    directories: ["/services/gateway", "/services/backup", "/services/notify"]
+    schedule: { interval: weekly }
+  - package-ecosystem: gomod
+    directory: /services/notify
+    schedule: { interval: weekly }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+  - package-ecosystem: npm
+    directories: ["/", "/tests"]
+    schedule: { interval: weekly }
