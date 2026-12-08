@@ -37,6 +37,8 @@ flowchart LR
 
 ## Deploy on Railway
 
+[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/deploy/zitadel-identity-provider)
+
 1. **Generate the per-deployment keys** (Railway cannot generate key pairs):
    ```bash
    git clone https://github.com/synapsbranch-ux/idp_zitadel_setup && cd idp_zitadel_setup
@@ -44,7 +46,7 @@ flowchart LR
    ```
    It prints `LOGIN_CLIENT_PUBLIC_KEY`, `SYSTEM_USER_PRIVATE_KEY` and `BACKUP_AGE_RECIPIENT`, and
    writes the backup decryption identity to a file: **store that file offline**, never in Railway.
-2. **Deploy the template**, paste the three values and your admin email (`IDP_ADMIN_EMAIL`).
+2. **[Deploy the template](https://railway.com/deploy/zitadel-identity-provider)**, paste the three values and your admin email (`IDP_ADMIN_EMAIL`).
    Everything else is generated (`${{secret()}}`) or wired by reference.
 3. **Wait for the services to turn healthy** (first start initializes the database, about 2-4 min).
 4. **Sign in**: open `https://<gateway domain>/ui/console`, user = your admin email, password =

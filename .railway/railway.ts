@@ -52,7 +52,7 @@ export default defineRailway(() => {
     deploy: { cronSchedule: "0 */6 * * *", limitOverride: { containers: { cpu: 1, memoryBytes: 1000000000 } }, restartPolicyType: "NEVER" },
   });
 
-  return project("idp-zitadel-staging", {
+  return project("zitadel-identity-provider", {
     variables: { managed: false },
     resources: group("ZITADEL Identity Provider", [gateway, zitadel, login, notify, backup, Postgres, Redis, postgresVolume, redisVolume, backups], {
       icon: "https://avatars.githubusercontent.com/u/70011121?v=4",

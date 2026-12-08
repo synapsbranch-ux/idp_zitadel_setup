@@ -1,10 +1,10 @@
 # Railway template
 
-Template URL: `<TEMPLATE_URL>`
+Template URL: `https://railway.com/deploy/zitadel-identity-provider`
 
 ## How it was made
 
-1. The source project `idp-zitadel-staging` was built from this repository (services, Postgres,
+1. The source project `zitadel-identity-provider` was built from this repository (services, Postgres,
    Redis, bucket and canvas group as described in [`.railway/railway.ts`](../.railway/railway.ts);
    variables are set separately, see [ENVIRONMENT_VARIABLES.md](ENVIRONMENT_VARIABLES.md)).
 2. `railway templates create` generated the template from that project.
