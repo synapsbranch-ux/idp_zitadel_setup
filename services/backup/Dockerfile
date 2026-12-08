@@ -7,6 +7,8 @@ RUN apk add --no-cache postgresql18-client=18.7-r1 age=1.4.0-r0 rclone=1.76.0-r0
 COPY --chmod=0644 backup-common.sh /usr/local/lib/backup-common.sh
 COPY --chmod=0755 backup.sh restore.sh /usr/local/bin/
 
+ENV PGUSER=zitadel PGDATABASE=zitadel PGSSLMODE=require PGPORT=5432
+
 USER 65534:65534
 WORKDIR /tmp
 CMD ["backup.sh"]

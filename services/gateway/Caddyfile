@@ -50,6 +50,8 @@
 					replace requestId REDACTED
 					replace userId REDACTED
 				}
+				# The previous page's URL, with the same codes in its query string.
+				request>headers>Referer delete
 			}
 		}
 	}
