@@ -19,16 +19,17 @@ rsa_keypair() {
 		"$(printf '%s\n' "$key" | openssl pkey -pubout | openssl base64 -A)"
 }
 
-# age_keygen FILE: writes an age identity to FILE (mode 600) and prints its public key.
+# age_keygen FILE: writes a post-quantum hybrid age identity (ML-KEM + X25519) to FILE (mode 600)
+# and prints its public key. Backups are kept for months: classic keys risk "decrypt later".
 # Uses a local age-keygen, or the backup image when age is not installed.
 age_keygen() {
 	if command -v age-keygen >/dev/null; then
-		age-keygen -o "$1" 2>/dev/null
+		age-keygen -pq -o "$1" 2>/dev/null
 		age-keygen -y "$1"
 	else
-		docker run --rm --entrypoint age-keygen "$(backup_image)" >"$1" 2>/dev/null
+		docker run --rm --entrypoint age-keygen "$(backup_image)" -pq >"$1" 2>/dev/null
 		chmod 600 "$1"
-		grep -o 'age1[0-9a-z]*' "$1" | head -n 1
+		docker run --rm -i --entrypoint age-keygen "$(backup_image)" -y <"$1"
 	fi
 }
 
