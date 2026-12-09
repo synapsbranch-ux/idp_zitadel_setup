@@ -74,6 +74,8 @@ Image defaults (`services/zitadel/Dockerfile`), overridable:
 | `LOGIN_UPSTREAM` | login host:port | Req | `${{login.RAILWAY_PRIVATE_DOMAIN}}:8080` | no |
 | `NOTIFY_UPSTREAM` | notify host:port | Opt | `notify.railway.internal:8080` | no |
 | `TRUSTED_PROXIES` | CIDRs allowed to set `X-Forwarded-*` / `X-Real-IP` | Opt | `100.64.0.0/10` (Railway edge) | no |
+| `PUBLIC_DOMAIN` | Instance domain; requests on any other host (Railway domain, extra custom domains) are redirected to it instead of failing with "Instance not found". `/healthz` and `/notify/*` are never redirected | Opt (recommended) | `${{zitadel.ZITADEL_EXTERNALDOMAIN}}` | no |
+| `CONSOLE_DOMAIN` | Extra custom domain whose root opens the Console (`https://PUBLIC_DOMAIN/ui/console/`); needs `PUBLIC_DOMAIN` | Opt | e.g. `identity-console.example.com` | no |
 | `XDG_DATA_HOME` / `XDG_CONFIG_HOME` | Caddy storage | image | `/tmp/caddy` | no |
 
 ## backup

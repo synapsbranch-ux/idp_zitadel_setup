@@ -7,14 +7,19 @@
 #   /               -> redirect to the login (/ui/v2/login)
 #   everything else -> zitadel over h2c (OIDC, SAML, REST, gRPC, gRPC-Web, Connect, Console)
 #
-# Routing never depends on the Host header, so custom domains need no change here.
+# ZITADEL only answers on its instance domain (ZITADEL_EXTERNALDOMAIN): any other host, such as
+# the Railway domain or an extra custom domain, gets "Instance not found". With PUBLIC_DOMAIN set,
+# requests on another host are redirected to it (except /healthz and /notify/*), and the root of
+# CONSOLE_DOMAIN opens the Console. Both unset: routing never depends on the Host header.
 #
-# Environment (substituted when Caddy starts):
+# Environment (PORT and the *_UPSTREAM values are substituted when Caddy starts):
 #   PORT             listening port (Railway injects it; default 8080)
 #   ZITADEL_UPSTREAM host:port of the zitadel service, e.g. zitadel.railway.internal:8080
 #   LOGIN_UPSTREAM   host:port of the login service,   e.g. login.railway.internal:8080
 #   NOTIFY_UPSTREAM  host:port of the notify worker (default notify.railway.internal:8080)
 #   TRUSTED_PROXIES  CIDRs allowed to set X-Forwarded-* / X-Real-IP (Railway's edge: 100.64.0.0/10)
+#   PUBLIC_DOMAIN    optional, the instance domain: ${{zitadel.ZITADEL_EXTERNALDOMAIN}}
+#   CONSOLE_DOMAIN   optional, an extra host whose root redirects to https://PUBLIC_DOMAIN/ui/console/
 {
 	admin off
 	auto_https off
@@ -80,6 +85,23 @@
 	}
 
 	encode zstd gzip
+
+	# Hosts other than the instance domain (see the header). The two matchers never overlap.
+	@consoleRoot {
+		expression `{env.PUBLIC_DOMAIN} != "" && {env.CONSOLE_DOMAIN} != "" && {host} == {env.CONSOLE_DOMAIN}`
+		path /
+	}
+	redir @consoleRoot https://{env.PUBLIC_DOMAIN}/ui/console/ 302
+
+	@otherHost {
+		expression `{env.PUBLIC_DOMAIN} != "" && {host} != {env.PUBLIC_DOMAIN}`
+		not path /healthz /notify/*
+		not {
+			expression `{env.CONSOLE_DOMAIN} != "" && {host} == {env.CONSOLE_DOMAIN}`
+			path /
+		}
+	}
+	redir @otherHost https://{env.PUBLIC_DOMAIN}{uri} 308
 
 	handle /healthz {
 		rewrite * /ui/v2/login/ready

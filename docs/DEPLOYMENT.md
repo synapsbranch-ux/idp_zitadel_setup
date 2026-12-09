@@ -115,7 +115,17 @@ type and recipient domain only, never codes, links or addresses.
 2. Set `ZITADEL_EXTERNALDOMAIN=auth.example.com` on `zitadel` and redeploy it. ZITADEL's setup step
    adds the domain to the instance and updates the Console redirect URIs
    ([`config_change`](https://github.com/zitadel/zitadel/blob/v4.21.0/cmd/setup/config_change.go)).
-   `login` follows automatically (its variables reference `ZITADEL_EXTERNALDOMAIN`).
+3. **Redeploy `login`** as well. Its `AUDIENCE` and `CUSTOM_REQUEST_HEADERS` reference
+   `ZITADEL_EXTERNALDOMAIN`, but the running deployment keeps the old values: until it is
+   redeployed, the login page fails (`Audience must contain client_id "https://<old domain>"` in the
+   `zitadel` logs, React error #441 in the browser).
+4. Set `PUBLIC_DOMAIN=${{zitadel.ZITADEL_EXTERNALDOMAIN}}` on `gateway`. ZITADEL answers on one
+   domain only; every other host (the Railway domain, a second custom domain) is then redirected to
+   it instead of returning "Instance not found".
+5. Optional, a separate address for the Console: add a second custom domain to `gateway` (e.g.
+   `identity-console.example.com`) and set `CONSOLE_DOMAIN` to it. Its root redirects to
+   `https://auth.example.com/ui/console/`; the Console itself is served on the instance domain,
+   where its redirect URIs are registered.
 
 Consequences of changing the domain of an instance that is already in use:
 
