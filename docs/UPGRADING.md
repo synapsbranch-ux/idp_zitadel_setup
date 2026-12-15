@@ -12,6 +12,7 @@
 
 Images are pinned by tag **and** digest. Dependabot proposes weekly updates
 ([`.github/dependabot.yml`](../.github/dependabot.yml)); ZITADEL and Login are grouped in one PR.
+The Login build patches the official image (JWT `iat` dated 60 s in the past, see [TROUBLESHOOTING.md](TROUBLESHOOTING.md)); it checks its pattern and **fails the build** if a new Login version changes it. Then re-read how `setIssuedAt` is called for the system token in the new image, update the pattern in `services/login/Dockerfile`, or drop the patch if the upstream now allows clock skew.
 
 ## Procedure
 
