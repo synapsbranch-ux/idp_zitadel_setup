@@ -1,6 +1,6 @@
 # Scheduled backup job (Railway cron): PostgreSQL 18 client tools + age + rclone on Alpine.
 # Runs backup.sh once and exits; restore.sh is shipped in the same image for operators.
-FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
+FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
 
 RUN apk add --no-cache postgresql18-client=18.7-r1 age=1.4.0-r0 rclone=1.76.0-r0 ca-certificates tzdata
 
