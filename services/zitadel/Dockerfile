@@ -1,6 +1,6 @@
 # ZITADEL API + Management Console: the official image, unmodified, pinned by digest.
 # Keep the tag identical to services/login/Dockerfile (Dependabot groups both).
-FROM ghcr.io/zitadel/zitadel:v4.21.0@sha256:07029b6b0690a089f4f518f6c0ef8a9b9ec30045a2514af139de4170e7b933c4
+FROM ghcr.io/zitadel/zitadel:v4.23.2@sha256:4faf6b9c782592d2292f608baa730b9f93d24bba0104d0eb77475e7f6be95323
 
 # Static, non-secret defaults. A variable set on the Railway service (or in compose)
 # overrides any of these. Instance-level policies only apply when the instance is
