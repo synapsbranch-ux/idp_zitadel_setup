@@ -1,6 +1,6 @@
 # ZITADEL Login V2 (Next.js): the official image, unmodified, pinned by digest.
 # Keep the tag identical to services/zitadel/Dockerfile (Dependabot groups both).
-FROM ghcr.io/zitadel/zitadel-login:v4.21.0@sha256:1a549d603810df9086c54b95c30f2d1a9e38f7e85a8dc30aa650f18eb5dcf24c
+FROM ghcr.io/zitadel/zitadel-login:v4.23.2@sha256:a1fb209813750e6ca03b04d204c90c854d9b41ad3faa9951895ad9dc493873bf
 
 # The login authenticates to the API as the "login-client" system user (a JWT signed
 # with SYSTEM_USER_PRIVATE_KEY). ZITADEL only trusts the matching public key, given
